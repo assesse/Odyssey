@@ -1,14 +1,18 @@
 package com.halmeoni.transit.ui.admin
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,12 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -33,16 +35,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.halmeoni.transit.ui.components.BigButton
+import com.halmeoni.transit.ui.components.BadgeVariant
+import com.halmeoni.transit.ui.components.OdysseyCard
+import com.halmeoni.transit.ui.components.OdysseyIcons
+import com.halmeoni.transit.ui.components.OdysseyOutlinedActionButton
+import com.halmeoni.transit.ui.components.OdysseySectionHeader
 import com.halmeoni.transit.ui.components.TopBar
-import com.halmeoni.transit.ui.theme.ActionRed
-import com.halmeoni.transit.ui.theme.HomeButtonGreen
+import com.halmeoni.transit.ui.theme.OdysseyColors
+import com.halmeoni.transit.ui.theme.OdysseyRadius
+import com.halmeoni.transit.ui.theme.OdysseySpacing
 
 @Composable
 fun AdminScreen(
@@ -52,145 +58,128 @@ fun AdminScreen(
     val settings by viewModel.settings.collectAsState()
 
     Scaffold(
+        containerColor = OdysseyColors.Canvas,
         topBar = {
-            TopBar(title = "보호자 / 관리자 설정", onBackClick = onGoHome, onHomeClick = onGoHome)
+            TopBar(
+                title = "보호자 설정",
+                onBackClick = onGoHome,
+                onHomeClick = onGoHome
+            )
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(OdysseySpacing.Md),
+            verticalArrangement = Arrangement.spacedBy(OdysseySpacing.Md)
         ) {
-            // 1. Home Location Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "🏠 집 위치 설정",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (settings.isHomeConfigured) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-                        ) {
-                            Text(
-                                text = if (settings.isHomeConfigured) "● 등록 완료" else "● 미등록",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = if (settings.isHomeConfigured) HomeButtonGreen else ActionRed,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
+            // 1. 집 위치 설정
+            OdysseyCard {
+                OdysseySectionHeader(
+                    title = "집 위치 설정",
+                    icon = OdysseyIcons.Home,
+                    badgeText = if (settings.isHomeConfigured) "등록 완료" else "미등록",
+                    badgeVariant = if (settings.isHomeConfigured) BadgeVariant.Success else BadgeVariant.Danger
+                )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
 
+                OutlinedTextField(
+                    value = settings.homeAddressInput,
+                    onValueChange = { viewModel.onHomeAddressChanged(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    label = { Text("집 주소") },
+                    placeholder = { Text("예: 서울시 종로구 세종대로 1") },
+                    isError = settings.homeAddressError != null,
+                    supportingText = settings.homeAddressError?.let { { Text(it) } },
+                    singleLine = true
+                )
+
+                Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+                ) {
                     OutlinedTextField(
-                        value = settings.homeAddressInput,
-                        onValueChange = { viewModel.onHomeAddressChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("집 주소 (예: 서울시 종로구 세종대로 1)") },
-                        isError = settings.homeAddressError != null,
-                        supportingText = settings.homeAddressError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
+                        value = settings.homeLatInput,
+                        onValueChange = { viewModel.onHomeLatChanged(it) },
+                        modifier = Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("위도") },
+                        placeholder = { Text("37.5665") },
+                        isError = settings.homeLatError != null,
+                        supportingText = settings.homeLatError?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = settings.homeLatInput,
-                            onValueChange = { viewModel.onHomeLatChanged(it) },
-                            modifier = Modifier.weight(1f),
-                            label = { Text("위도 (예: 37.5665)") },
-                            isError = settings.homeLatError != null,
-                            supportingText = settings.homeLatError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true
-                        )
-
-                        OutlinedTextField(
-                            value = settings.homeLngInput,
-                            onValueChange = { viewModel.onHomeLngChanged(it) },
-                            modifier = Modifier.weight(1f),
-                            label = { Text("경도 (예: 126.9780)") },
-                            isError = settings.homeLngError != null,
-                            supportingText = settings.homeLngError?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true
-                        )
-                    }
+                    OutlinedTextField(
+                        value = settings.homeLngInput,
+                        onValueChange = { viewModel.onHomeLngChanged(it) },
+                        modifier = Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("경도") },
+                        placeholder = { Text("126.9780") },
+                        isError = settings.homeLngError != null,
+                        supportingText = settings.homeLngError?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
                 }
             }
 
-            // 2. Destination Management Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
+            // 2. 고정 목적지 관리
+            OdysseyCard {
+                OdysseySectionHeader(
+                    title = "고정 목적지",
+                    icon = OdysseyIcons.Place,
+                    badgeText = "${settings.destinations.size} / 6",
+                    badgeVariant = BadgeVariant.Info,
+                    showBadgeDot = false
+                )
+
+                if (settings.destGeneralError != null) {
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                    Text(
+                        text = settings.destGeneralError!!,
+                        color = OdysseyColors.DangerRed,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+
+                if (settings.destinations.isEmpty()) {
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        shape = RoundedCornerShape(OdysseyRadius.Md),
+                        color = OdysseyColors.SurfaceSubtle
                     ) {
                         Text(
-                            text = "📍 고정 목적지 (${settings.destinations.size}/6)",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "등록된 목적지가 없어요.\n아래 버튼을 눌러 추가해 주세요.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OdysseyColors.TextSecondary,
+                            modifier = Modifier.padding(OdysseySpacing.Md)
                         )
                     }
-
-                    if (settings.destGeneralError != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = settings.destGeneralError!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    if (settings.destinations.isEmpty()) {
-                        Text(
-                            text = "등록된 목적지가 없어요. 아래 '➕ 새 목적지 추가' 버튼을 눌러 등록해 주세요.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    } else {
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)) {
                         settings.destinations.forEachIndexed { index, dest ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 6.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F4F8)),
-                                shape = RoundedCornerShape(8.dp)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(OdysseyRadius.Md),
+                                color = OdysseyColors.SurfaceSubtle,
+                                border = BorderStroke(1.dp, OdysseyColors.BorderSubtle)
                             ) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(14.dp)
+                                        .padding(OdysseySpacing.Sm)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -198,327 +187,242 @@ fun AdminScreen(
                                     ) {
                                         Text(
                                             text = "${index + 1}. ${dest.displayName}",
-                                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                                            style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = OdysseyColors.BrandPrimary,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "(${dest.name})",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                                            color = Color.DarkGray
-                                        )
+                                        if (dest.name.isNotBlank() && dest.name != dest.displayName) {
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = "(${dest.name})",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = OdysseyColors.TextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
                                     }
 
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(2.dp))
 
                                     Text(
-                                        text = "위도: ${dest.latitude} / 경도: ${dest.longitude}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.Gray
+                                        text = "${dest.latitude}, ${dest.longitude}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OdysseyColors.TextTertiary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
 
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    HorizontalDivider(color = Color(0xFFE0E0E0))
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                                    HorizontalDivider(color = OdysseyColors.BorderSubtle)
+                                    Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        IconButton(
-                                            onClick = { viewModel.moveDestinationUp(dest.id) },
-                                            enabled = index > 0
-                                        ) {
-                                            Text("▲", fontWeight = FontWeight.Bold)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            IconButton(
+                                                onClick = { viewModel.moveDestinationUp(dest.id) },
+                                                enabled = index > 0
+                                            ) {
+                                                Icon(
+                                                    imageVector = OdysseyIcons.ArrowUp,
+                                                    contentDescription = "위로 이동",
+                                                    tint = if (index > 0) OdysseyColors.TextPrimary else OdysseyColors.BorderStrong
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { viewModel.moveDestinationDown(dest.id) },
+                                                enabled = index < settings.destinations.size - 1
+                                            ) {
+                                                Icon(
+                                                    imageVector = OdysseyIcons.ArrowDown,
+                                                    contentDescription = "아래로 이동",
+                                                    tint = if (index < settings.destinations.size - 1) OdysseyColors.TextPrimary else OdysseyColors.BorderStrong
+                                                )
+                                            }
                                         }
 
-                                        IconButton(
-                                            onClick = { viewModel.moveDestinationDown(dest.id) },
-                                            enabled = index < settings.destinations.size - 1
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("▼", fontWeight = FontWeight.Bold)
-                                        }
-
-                                        Spacer(modifier = Modifier.width(8.dp))
-
-                                        OutlinedButton(
-                                            onClick = { viewModel.openEditDestinationDialog(dest) }
-                                        ) {
-                                            Text("수정")
-                                        }
-
-                                        Spacer(modifier = Modifier.width(8.dp))
-
-                                        OutlinedButton(
-                                            onClick = { viewModel.deleteDestination(dest.id) },
-                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ActionRed)
-                                        ) {
-                                            Text("삭제")
+                                            OdysseyOutlinedActionButton(
+                                                text = "수정",
+                                                icon = OdysseyIcons.Edit,
+                                                onClick = { viewModel.openEditDestinationDialog(dest) },
+                                                contentColor = OdysseyColors.BrandPrimary,
+                                                borderColor = OdysseyColors.BorderStrong
+                                            )
+                                            OdysseyOutlinedActionButton(
+                                                text = "삭제",
+                                                icon = OdysseyIcons.Delete,
+                                                onClick = { viewModel.deleteDestination(dest.id) },
+                                                contentColor = OdysseyColors.DangerRed,
+                                                borderColor = OdysseyColors.DangerRed.copy(alpha = 0.5f)
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
-
-                    if (settings.destinations.size < 6) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Button(
-                            onClick = { viewModel.openAddDestinationDialog() },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = "➕ 새 목적지 추가",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
                 }
-            }
 
-            // 3. ODsay API Key Card (Primary Path Finding)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                if (settings.destinations.size < 6) {
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+                    Button(
+                        onClick = { viewModel.openAddDestinationDialog() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OdysseyColors.BrandPrimary,
+                            contentColor = OdysseyColors.TextOnDark
+                        ),
+                        shape = RoundedCornerShape(OdysseyRadius.Md),
+                        contentPadding = PaddingValues(horizontal = OdysseySpacing.Md, vertical = OdysseySpacing.Sm)
                     ) {
-                        Text(
-                            text = "🌐 ODsay 경로탐색 키",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (settings.isApiKeyConfigured) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            Icon(
+                                imageVector = OdysseyIcons.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
                             Text(
-                                text = if (settings.isApiKeyConfigured) "● 설정됨" else "● 미설정",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                text = "새 목적지 추가",
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (settings.isApiKeyConfigured) HomeButtonGreen else ActionRed,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 maxLines = 1,
                                 softWrap = false
                             )
                         }
                     }
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+            // 3. ODsay 경로탐색 키
+            ApiKeyCard(
+                title = "ODsay 경로탐색 키",
+                description = "대중교통 경로 탐색에 필요한 필수 인증키입니다.",
+                label = "ODsay API Key",
+                value = settings.apiKeyInput,
+                isConfigured = settings.isApiKeyConfigured,
+                onValueChange = { viewModel.onApiKeyChanged(it) }
+            )
 
-                    Text(
-                        text = "대중교통 경로 탐색을 위한 필수 인증키입니다.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+            // 4. 실시간 버스 인증키
+            ApiKeyCard(
+                title = "실시간 버스 인증키",
+                description = "서울/경기 버스 도착정보 (공공데이터포털 일반 인증키).",
+                label = "공공데이터 버스 키 (선택)",
+                value = settings.busApiKeyInput,
+                isConfigured = settings.isBusApiKeyConfigured,
+                onValueChange = { viewModel.onBusApiKeyChanged(it) }
+            )
+
+            // 5. 실시간 지하철 인증키
+            ApiKeyCard(
+                title = "실시간 지하철 인증키",
+                description = "수도권 전철 도착정보 (서울 열린데이터광장 인증키).",
+                label = "서울 지하철 키 (선택)",
+                value = settings.subwayApiKeyInput,
+                isConfigured = settings.isSubwayApiKeyConfigured,
+                onValueChange = { viewModel.onSubwayApiKeyChanged(it) }
+            )
+
+            // 6. 비밀번호 (PIN) 변경
+            OdysseyCard {
+                OdysseySectionHeader(
+                    title = "비밀번호(PIN) 변경",
+                    icon = OdysseyIcons.Lock
+                )
+                Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                Text(
+                    text = "변경할 때만 새 4자리 숫자를 입력해 주세요.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OdysseyColors.TextSecondary
+                )
+                Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+                ) {
+                    OutlinedTextField(
+                        value = settings.newPinInput,
+                        onValueChange = { viewModel.onNewPinChanged(it) },
+                        modifier = Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("새 PIN") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     OutlinedTextField(
-                        value = settings.apiKeyInput,
-                        onValueChange = { viewModel.onApiKeyChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("ODsay API Key") },
+                        value = settings.confirmPinInput,
+                        onValueChange = { viewModel.onConfirmPinChanged(it) },
+                        modifier = Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("새 PIN 확인") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true
+                    )
+                }
+
+                if (settings.pinChangeError != null) {
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Xxs))
+                    Text(
+                        text = settings.pinChangeError!!,
+                        color = OdysseyColors.DangerRed,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
 
-            // 4. Realtime Public Data Bus API Key Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            // 7. API 사용 통계
+            OdysseyCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs),
+                        modifier = Modifier.weight(1f)
                     ) {
+                        Icon(
+                            imageVector = OdysseyIcons.BarChart,
+                            contentDescription = null,
+                            tint = OdysseyColors.BrandPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Text(
-                            text = "🚌 실시간 버스 인증키",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
+                            text = "오늘 경로 조회",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (settings.isBusApiKeyConfigured) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-                        ) {
-                            Text(
-                                text = if (settings.isBusApiKeyConfigured) "● 설정됨" else "● 미설정",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = if (settings.isBusApiKeyConfigured) HomeButtonGreen else ActionRed,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "서울/경기 실시간 버스 도착정보(공공데이터포털 일반 인증키)입니다.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = settings.busApiKeyInput,
-                        onValueChange = { viewModel.onBusApiKeyChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("공공데이터 버스 인증키 (선택)") },
-                        singleLine = true
-                    )
-                }
-            }
-
-            // 5. Realtime Seoul Subway API Key Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "🚇 실시간 지하철 인증키",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (settings.isSubwayApiKeyConfigured) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
-                        ) {
-                            Text(
-                                text = if (settings.isSubwayApiKeyConfigured) "● 설정됨" else "● 미설정",
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = if (settings.isSubwayApiKeyConfigured) HomeButtonGreen else ActionRed,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = "수도권 전철 실시간 도착정보(서울 열린데이터광장 인증키)입니다.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = settings.subwayApiKeyInput,
-                        onValueChange = { viewModel.onSubwayApiKeyChanged(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("서울 지하철 인증키 (선택)") },
-                        singleLine = true
-                    )
-                }
-            }
-
-            // 6. Security (PIN Change) Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "🔒 비밀번호 (PIN) 변경",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "비밀번호를 변경하려면 아래에 새 4자리 숫자를 입력해 주세요. (변경하지 않으려면 빈칸으로 둠)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = settings.newPinInput,
-                            onValueChange = { viewModel.onNewPinChanged(it) },
-                            modifier = Modifier.weight(1f),
-                            textStyle = MaterialTheme.typography.bodyLarge,
-                            label = { Text("새 PIN") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
-                        )
-
-                        OutlinedTextField(
-                            value = settings.confirmPinInput,
-                            onValueChange = { viewModel.onConfirmPinChanged(it) },
-                            modifier = Modifier.weight(1f),
-                            textStyle = MaterialTheme.typography.bodyLarge,
-                            label = { Text("새 PIN 확인") },
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+                            color = OdysseyColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-
-                    if (settings.pinChangeError != null) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = settings.pinChangeError!!,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
-
-            // 7. API Usage Statistics
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "📊 API 사용 통계",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "오늘 경로 조회 호출 횟수: ${settings.apiCallCount} 회",
-                        style = MaterialTheme.typography.bodyLarge
+                        text = "${settings.apiCallCount}회",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OdysseyColors.BrandPrimary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -526,23 +430,47 @@ fun AdminScreen(
             if (settings.saveErrorMessage != null) {
                 Text(
                     text = settings.saveErrorMessage!!,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    color = OdysseyColors.DangerRed,
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
 
-            // 8. Save Button
-            BigButton(
-                text = "💾 설정 저장하기",
+            // 8. 전체 저장 버튼
+            Button(
                 onClick = {
                     if (viewModel.saveAllSettings()) {
                         onGoHome()
                     }
                 },
-                backgroundColor = HomeButtonGreen,
-                minHeight = 80.dp
-            )
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 60.dp),
+                shape = RoundedCornerShape(OdysseyRadius.Lg),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OdysseyColors.HomeGreen,
+                    contentColor = OdysseyColors.TextOnDark
+                ),
+                contentPadding = PaddingValues(horizontal = OdysseySpacing.Lg, vertical = OdysseySpacing.Md)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+                ) {
+                    Icon(
+                        imageVector = OdysseyIcons.Save,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "설정 저장하기",
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
         }
     }
 
@@ -550,18 +478,25 @@ fun AdminScreen(
     if (settings.isDestDialogVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.closeDestinationDialog() },
+            containerColor = OdysseyColors.Surface,
             title = {
                 Text(
                     text = if (settings.editingDestId != null) "목적지 수정" else "새 목적지 추가",
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge,
+                    color = OdysseyColors.TextPrimary
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+                ) {
                     OutlinedTextField(
                         value = settings.destShortNameInput,
                         onValueChange = { viewModel.onDestShortNameChanged(it) },
-                        label = { Text("표시 이름 (예: 병원)") },
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("표시 이름") },
+                        placeholder = { Text("예: 병원") },
                         isError = settings.destShortNameError != null,
                         supportingText = settings.destShortNameError?.let { { Text(it) } },
                         singleLine = true,
@@ -571,7 +506,9 @@ fun AdminScreen(
                     OutlinedTextField(
                         value = settings.destFullNameInput,
                         onValueChange = { viewModel.onDestFullNameChanged(it) },
-                        label = { Text("상세 명칭 (예: 서울대학교병원)") },
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("상세 명칭") },
+                        placeholder = { Text("예: 서울대학교병원") },
                         isError = settings.destFullNameError != null,
                         supportingText = settings.destFullNameError?.let { { Text(it) } },
                         singleLine = true,
@@ -581,7 +518,9 @@ fun AdminScreen(
                     OutlinedTextField(
                         value = settings.destLatInput,
                         onValueChange = { viewModel.onDestLatChanged(it) },
-                        label = { Text("위도 (예: 37.5796)") },
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("위도") },
+                        placeholder = { Text("예: 37.5796") },
                         isError = settings.destLatError != null,
                         supportingText = settings.destLatError?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -592,7 +531,9 @@ fun AdminScreen(
                     OutlinedTextField(
                         value = settings.destLngInput,
                         onValueChange = { viewModel.onDestLngChanged(it) },
-                        label = { Text("경도 (예: 126.9990)") },
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        label = { Text("경도") },
+                        placeholder = { Text("예: 126.9990") },
                         isError = settings.destLngError != null,
                         supportingText = settings.destLngError?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -603,18 +544,61 @@ fun AdminScreen(
             },
             confirmButton = {
                 Button(
-                    onClick = { viewModel.saveDestinationFromDialog() }
+                    onClick = { viewModel.saveDestinationFromDialog() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OdysseyColors.BrandPrimary,
+                        contentColor = OdysseyColors.TextOnDark
+                    ),
+                    shape = RoundedCornerShape(OdysseyRadius.Sm)
                 ) {
-                    Text("저장")
+                    Text("저장", style = MaterialTheme.typography.labelLarge)
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { viewModel.closeDestinationDialog() }
                 ) {
-                    Text("취소")
+                    Text(
+                        "취소",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = OdysseyColors.TextSecondary
+                    )
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun ApiKeyCard(
+    title: String,
+    description: String,
+    label: String,
+    value: String,
+    isConfigured: Boolean,
+    onValueChange: (String) -> Unit
+) {
+    OdysseyCard {
+        OdysseySectionHeader(
+            title = title,
+            icon = OdysseyIcons.Key,
+            badgeText = if (isConfigured) "설정됨" else "미설정",
+            badgeVariant = if (isConfigured) BadgeVariant.Success else BadgeVariant.Danger
+        )
+        Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = OdysseyColors.TextSecondary
+        )
+        Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            label = { Text(label) },
+            singleLine = true
         )
     }
 }

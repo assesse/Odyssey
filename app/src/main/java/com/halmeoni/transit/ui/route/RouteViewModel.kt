@@ -101,7 +101,7 @@ class RouteViewModel(
             if (!settingsRepository.isApiKeyConfigured()) {
                 _uiState.value = RouteUiState.Error(
                     errorType = RouteErrorType.CONFIGURATION_REQUIRED,
-                    message = "보호자 설정에서 대중교통(ODsay) API 키를 먼저 등록해 주세요.",
+                    message = "보호자 설정에서\n대중교통(ODsay) API 키를\n먼저 등록해 주세요.",
                     destinationTitle = title
                 )
                 return@launch

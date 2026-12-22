@@ -3,30 +3,34 @@ package com.halmeoni.transit.ui.route
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,19 +43,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.halmeoni.transit.domain.model.RealtimeArrival
 import com.halmeoni.transit.domain.model.RealtimeStatus
 import com.halmeoni.transit.domain.model.RouteRequest
 import com.halmeoni.transit.domain.model.RouteStep
 import com.halmeoni.transit.domain.model.StepType
+import com.halmeoni.transit.ui.components.BadgeVariant
 import com.halmeoni.transit.ui.components.BigButton
-import com.halmeoni.transit.ui.components.ErrorScreen
 import com.halmeoni.transit.ui.components.LoadingScreen
+import com.halmeoni.transit.ui.components.OdysseyCard
+import com.halmeoni.transit.ui.components.OdysseyIcons
+import com.halmeoni.transit.ui.components.OdysseyOutlinedActionButton
+import com.halmeoni.transit.ui.components.OdysseyStatusBadge
 import com.halmeoni.transit.ui.components.TopBar
-import com.halmeoni.transit.ui.theme.ActionRed
-import com.halmeoni.transit.ui.theme.HomeButtonGreen
+import com.halmeoni.transit.ui.theme.OdysseyColors
+import com.halmeoni.transit.ui.theme.OdysseyRadius
+import com.halmeoni.transit.ui.theme.OdysseySizes
+import com.halmeoni.transit.ui.theme.OdysseySpacing
+import com.halmeoni.transit.ui.theme.OdysseyTransitColors
+import kotlin.math.roundToInt
 
 @Composable
 fun RouteScreen(
@@ -82,12 +94,12 @@ fun RouteScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(OdysseyColors.Canvas)
             )
         }
         is RouteUiState.Loading -> {
             LoadingScreen(
-                message = "${state.destinationTitle} 가는\n가장 편한 길을 찾고 있어요...",
+                message = "${state.destinationTitle} 가는\n가장 편한 길을 찾고 있어요",
                 onCancel = {
                     viewModel.cancelSearch()
                     onGoHome()
@@ -96,6 +108,7 @@ fun RouteScreen(
         }
         is RouteUiState.Error -> {
             Scaffold(
+                containerColor = OdysseyColors.Canvas,
                 topBar = {
                     TopBar(
                         title = "${state.destinationTitle} 가는 길",
@@ -108,24 +121,52 @@ fun RouteScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
-                        .padding(24.dp),
+                        .padding(OdysseySpacing.Lg),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = state.message,
-                        style = MaterialTheme.typography.displayLarge,
-                        textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    OdysseyCard(
+                        contentPadding = PaddingValues(
+                            horizontal = OdysseySpacing.Lg,
+                            vertical = OdysseySpacing.Xl
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .background(
+                                        color = OdysseyColors.DangerRedContainer,
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = OdysseyIcons.Warning,
+                                    contentDescription = null,
+                                    tint = OdysseyColors.DangerRed,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Md))
+                            Text(
+                                text = state.message,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = OdysseyColors.TextPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
 
-                    Spacer(modifier = Modifier.height(48.dp))
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Xl))
 
                     when (state.errorType) {
                         RouteErrorType.PERMISSION_REQUIRED -> {
                             BigButton(
-                                text = "📍 위치 권한 허용하기",
+                                text = "위치 권한 허용하기",
                                 onClick = {
                                     permissionLauncher.launch(
                                         arrayOf(
@@ -134,47 +175,47 @@ fun RouteScreen(
                                         )
                                     )
                                 },
-                                backgroundColor = MaterialTheme.colorScheme.primary,
-                                minHeight = 88.dp
+                                backgroundColor = OdysseyColors.BrandPrimary,
+                                minHeight = 64.dp
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
                         }
                         RouteErrorType.LOCATION_SERVICE_DISABLED -> {
                             BigButton(
-                                text = "🔄 다시 확인",
+                                text = "다시 확인",
                                 onClick = { viewModel.retry() },
-                                backgroundColor = MaterialTheme.colorScheme.primary,
-                                minHeight = 88.dp
+                                backgroundColor = OdysseyColors.BrandPrimary,
+                                minHeight = 64.dp
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
                         }
                         RouteErrorType.CONFIGURATION_REQUIRED -> {
                             if (onNavigateToAdmin != null) {
                                 BigButton(
-                                    text = "⚙️ 보호자 설정 열기",
+                                    text = "보호자 설정 열기",
                                     onClick = onNavigateToAdmin,
-                                    backgroundColor = MaterialTheme.colorScheme.primary,
-                                    minHeight = 88.dp
+                                    backgroundColor = OdysseyColors.BrandPrimary,
+                                    minHeight = 64.dp
                                 )
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
                             }
                         }
                         else -> {
                             BigButton(
-                                text = "🔄 다시 시도",
+                                text = "다시 시도",
                                 onClick = { viewModel.retry() },
-                                backgroundColor = MaterialTheme.colorScheme.primary,
-                                minHeight = 88.dp
+                                backgroundColor = OdysseyColors.BrandPrimary,
+                                minHeight = 64.dp
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
                         }
                     }
 
                     BigButton(
-                        text = "🏠 처음으로 돌아가기",
+                        text = "처음으로 돌아가기",
                         onClick = onGoHome,
-                        backgroundColor = HomeButtonGreen,
-                        minHeight = 88.dp
+                        backgroundColor = OdysseyColors.HomeGreen,
+                        minHeight = 64.dp
                     )
                 }
             }
@@ -183,68 +224,65 @@ fun RouteScreen(
             val route = state.currentDisplayRoute
 
             Scaffold(
+                containerColor = OdysseyColors.Canvas,
                 topBar = {
                     TopBar(
                         title = "${state.destinationTitle} 가는 길",
                         onBackClick = onBack,
                         onHomeClick = onGoHome
                     )
+                },
+                bottomBar = {
+                    RouteBottomActionBar(
+                        showAlternativeButton = state.totalRouteCount > 1,
+                        onAlternativeClick = { viewModel.toggleNextRoute() },
+                        onGoHomeClick = onGoHome
+                    )
                 }
             ) { paddingValues ->
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(paddingValues)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(
+                        horizontal = OdysseySpacing.Md,
+                        vertical = OdysseySpacing.Sm
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(OdysseySpacing.Sm)
                 ) {
-                    // 상단 요약 카드 (1단: 총 소요시간 / 경로 번호, 2단: 도보/환승 / 실시간 새로고침)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp)
-                        ) {
-                            // 1단: 총 소요시간 및 경로 번호 배지
+                    // 상단 2단 분리 요약 카드
+                    item {
+                        OdysseyCard {
+                            // 1단: 총 소요시간 + 경로 번호 배지
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "총 약 ${route.totalTime}분 소요",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "총 약 ${route.totalTime}분",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = OdysseyColors.BrandPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
 
                                 if (state.totalRouteCount > 1) {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
-                                    ) {
-                                        Text(
-                                            text = "경로 ${state.currentRouteIndex + 1}/${state.totalRouteCount}",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
+                                    Spacer(modifier = Modifier.width(OdysseySpacing.Xs))
+                                    OdysseyStatusBadge(
+                                        text = "경로 ${state.currentRouteIndex + 1} / ${state.totalRouteCount}",
+                                        variant = BadgeVariant.Info,
+                                        showDot = false
+                                    )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            HorizontalDivider(color = Color(0xFFE2E8F0))
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+                            HorizontalDivider(color = OdysseyColors.BorderSubtle)
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
 
-                            // 2단: 도보/환승 정보 및 실시간 갱신 버튼
+                            // 2단: 도보/환승 정보 + 실시간 갱신 버튼
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -252,95 +290,34 @@ fun RouteScreen(
                             ) {
                                 Text(
                                     text = "도보 ${route.totalWalkDistance}m · 환승 ${route.transferCount}회",
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
-                                    color = Color.DarkGray,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = OdysseyColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
 
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(OdysseySpacing.Xs))
 
-                                OutlinedButton(
+                                OdysseyOutlinedActionButton(
+                                    text = "실시간 갱신",
+                                    icon = OdysseyIcons.Refresh,
                                     onClick = { viewModel.refreshRealtime() },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                                    modifier = Modifier.height(38.dp),
-                                    shape = RoundedCornerShape(8.dp)
-                                ) {
-                                    if (state.isRealtimeLoading) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.height(16.dp).width(16.dp),
-                                            strokeWidth = 2.dp
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "🔄 실시간 갱신",
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // 경로 단계별 안내 리스트
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
-                    ) {
-                        itemsIndexed(route.steps) { index, step ->
-                            StepCard(
-                                stepNumber = index + 1,
-                                step = step,
-                                realtimeStatus = state.realtimeStatusMap[index]
-                            )
-                        }
-                    }
-
-                    // 하단 버튼 바 (1/2 분할: 좌측 '다른 경로', 우측 '처음으로')
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (state.totalRouteCount > 1) {
-                            Button(
-                                onClick = { viewModel.toggleNextRoute() },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(64.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Text(
-                                    text = "🔄 다른 경로",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    isLoading = state.isRealtimeLoading,
+                                    contentColor = OdysseyColors.BrandPrimary,
+                                    borderColor = OdysseyColors.BorderStrong
                                 )
                             }
                         }
+                    }
 
-                        Button(
-                            onClick = onGoHome,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = HomeButtonGreen),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                text = "🏠 처음으로",
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
+                    // 단계별 이동 안내 카드
+                    itemsIndexed(route.steps) { index, step ->
+                        StepCard(
+                            stepNumber = index + 1,
+                            step = step,
+                            realtimeStatus = state.realtimeStatusMap[index]
+                        )
                     }
                 }
             }
@@ -348,19 +325,88 @@ fun RouteScreen(
     }
 }
 
-fun getCircleNumber(number: Int): String {
-    return when (number) {
-        1 -> "①"
-        2 -> "②"
-        3 -> "③"
-        4 -> "④"
-        5 -> "⑤"
-        6 -> "⑥"
-        7 -> "⑦"
-        8 -> "⑧"
-        9 -> "⑨"
-        10 -> "⑩"
-        else -> "($number)"
+@Composable
+private fun RouteBottomActionBar(
+    showAlternativeButton: Boolean,
+    onAlternativeClick: () -> Unit,
+    onGoHomeClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = OdysseyColors.Surface,
+        shadowElevation = 4.dp
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = OdysseyColors.BorderSubtle)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OdysseySpacing.Md, vertical = OdysseySpacing.Sm),
+                horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Sm)
+            ) {
+                if (showAlternativeButton) {
+                    Button(
+                        onClick = onAlternativeClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = OdysseySizes.BottomBarButtonHeight),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = OdysseyColors.BrandPrimaryDark,
+                            contentColor = OdysseyColors.TextOnDark
+                        ),
+                        shape = RoundedCornerShape(OdysseyRadius.Md),
+                        contentPadding = PaddingValues(horizontal = OdysseySpacing.Sm, vertical = OdysseySpacing.Xs)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = OdysseyIcons.SwapRoutes,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "다른 경로",
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = onGoHomeClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = OdysseySizes.BottomBarButtonHeight),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = OdysseyColors.HomeGreen,
+                        contentColor = OdysseyColors.TextOnDark
+                    ),
+                    shape = RoundedCornerShape(OdysseyRadius.Md),
+                    contentPadding = PaddingValues(horizontal = OdysseySpacing.Sm, vertical = OdysseySpacing.Xs)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = OdysseyIcons.Home,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "처음으로",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -368,56 +414,83 @@ fun getTransitLineColor(step: RouteStep): Color {
     return when (step.type) {
         StepType.BUS -> {
             when (step.lineType) {
-                11 -> Color(0xFF2563EB) // 간선 (파랑)
-                12 -> Color(0xFF16A34A) // 지선 (초록)
-                13 -> Color(0xFFCA8A04) // 순환 (노랑)
-                14, 4, 6, 15 -> Color(0xFFDC2626) // 광역/직행 (빨강)
-                3 -> Color(0xFF65A30D)  // 마을버스 (연두)
+                11 -> OdysseyTransitColors.BusTrunk
+                12 -> OdysseyTransitColors.BusBranch
+                13 -> OdysseyTransitColors.BusCircular
+                14, 4, 6, 15 -> OdysseyTransitColors.BusExpress
+                3 -> OdysseyTransitColors.BusTown
                 else -> {
                     val busNo = step.routeName ?: ""
-                    if (busNo.startsWith("M") || busNo.startsWith("9")) Color(0xFFDC2626)
-                    else if (busNo.contains("마을") || busNo.contains("종로") || busNo.contains("마포") || busNo.contains("강남")) Color(0xFF65A30D)
-                    else if (busNo.length == 3) Color(0xFF2563EB)
-                    else if (busNo.length == 4) Color(0xFF16A34A)
-                    else Color(0xFF2563EB)
+                    when {
+                        busNo.startsWith("M") || busNo.startsWith("9") -> OdysseyTransitColors.BusExpress
+                        busNo.contains("마을") || busNo.contains("종로") || busNo.contains("마포") || busNo.contains("강남") -> OdysseyTransitColors.BusTown
+                        busNo.length == 4 -> OdysseyTransitColors.BusBranch
+                        else -> OdysseyTransitColors.BusTrunk
+                    }
                 }
             }
         }
         StepType.SUBWAY -> {
             when (step.subwayCode) {
-                1 -> Color(0xFF0052A4)
-                2 -> Color(0xFF00A84D)
-                3 -> Color(0xFFEF7C1C)
-                4 -> Color(0xFF00A5DE)
-                5 -> Color(0xFF996CAC)
-                6 -> Color(0xFFCD7C2F)
-                7 -> Color(0xFF747F00)
-                8 -> Color(0xFFE6186C)
-                9 -> Color(0xFFBDB092)
-                101 -> Color(0xFF0090D2) // 공항철도
-                102 -> Color(0xFFD4003B) // 신분당선
-                104 -> Color(0xFF77C4A3) // 경의중앙선
-                116 -> Color(0xFFF5A200) // 수인분당선
+                1 -> OdysseyTransitColors.Line1
+                2 -> OdysseyTransitColors.Line2
+                3 -> OdysseyTransitColors.Line3
+                4 -> OdysseyTransitColors.Line4
+                5 -> OdysseyTransitColors.Line5
+                6 -> OdysseyTransitColors.Line6
+                7 -> OdysseyTransitColors.Line7
+                8 -> OdysseyTransitColors.Line8
+                9 -> OdysseyTransitColors.Line9
+                101 -> OdysseyTransitColors.Arex
+                102 -> OdysseyTransitColors.Shinbundang
+                104 -> OdysseyTransitColors.GyeonguiJungang
+                109, 116 -> OdysseyTransitColors.SuinBundang
+                117 -> OdysseyTransitColors.Sillim
                 else -> {
                     val name = step.routeName ?: ""
-                    if (name.contains("1호선")) Color(0xFF0052A4)
-                    else if (name.contains("2호선")) Color(0xFF00A84D)
-                    else if (name.contains("3호선")) Color(0xFFEF7C1C)
-                    else if (name.contains("4호선")) Color(0xFF00A5DE)
-                    else if (name.contains("5호선")) Color(0xFF996CAC)
-                    else if (name.contains("6호선")) Color(0xFFCD7C2F)
-                    else if (name.contains("7호선")) Color(0xFF747F00)
-                    else if (name.contains("8호선")) Color(0xFFE6186C)
-                    else if (name.contains("9호선")) Color(0xFFBDB092)
-                    else if (name.contains("신분당")) Color(0xFFD4003B)
-                    else if (name.contains("수인분당")) Color(0xFFF5A200)
-                    else if (name.contains("경의중앙")) Color(0xFF77C4A3)
-                    else if (name.contains("공항철도")) Color(0xFF0090D2)
-                    else Color(0xFF0052A4)
+                    when {
+                        name.contains("1호선") -> OdysseyTransitColors.Line1
+                        name.contains("2호선") -> OdysseyTransitColors.Line2
+                        name.contains("3호선") -> OdysseyTransitColors.Line3
+                        name.contains("4호선") -> OdysseyTransitColors.Line4
+                        name.contains("5호선") -> OdysseyTransitColors.Line5
+                        name.contains("6호선") -> OdysseyTransitColors.Line6
+                        name.contains("7호선") -> OdysseyTransitColors.Line7
+                        name.contains("8호선") -> OdysseyTransitColors.Line8
+                        name.contains("9호선") -> OdysseyTransitColors.Line9
+                        name.contains("신분당") -> OdysseyTransitColors.Shinbundang
+                        name.contains("수인분당") -> OdysseyTransitColors.SuinBundang
+                        name.contains("경의중앙") -> OdysseyTransitColors.GyeonguiJungang
+                        name.contains("공항철도") -> OdysseyTransitColors.Arex
+                        name.contains("신림") -> OdysseyTransitColors.Sillim
+                        else -> OdysseyTransitColors.Line1
+                    }
                 }
             }
         }
-        else -> Color.DarkGray
+        else -> OdysseyColors.TextSecondary
+    }
+}
+
+@Composable
+private fun StepNumberBadge(stepNumber: Int) {
+    Box(
+        modifier = Modifier
+            .size(OdysseySizes.StepBadgeSize)
+            .background(
+                color = OdysseyColors.BrandPrimaryContainer,
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = stepNumber.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = OdysseyColors.BrandPrimary,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -427,229 +500,171 @@ fun StepCard(
     step: RouteStep,
     realtimeStatus: RealtimeStatus? = null
 ) {
-    val circleNum = getCircleNumber(stepNumber)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            when (step.type) {
-                StepType.WALK -> {
-                    val distText = if (step.distance > 0) " (${Math.round(step.distance)}m)" else ""
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = circleNum,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "도보 ${step.sectionTime}분$distText",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    if (step.startName.isNotBlank() && step.endName.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "- ${step.startName} → ${step.endName}",
-                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
-                            color = Color.DarkGray
-                        )
-                    }
+    OdysseyCard {
+        when (step.type) {
+            StepType.WALK -> {
+                val distText = if (step.distance > 0) " (${step.distance.roundToInt()}m)" else ""
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StepNumberBadge(stepNumber = stepNumber)
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Sm))
+                    Text(
+                        text = "도보 ${step.sectionTime}분$distText",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = OdysseyColors.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                StepType.BUS -> {
-                    val lineColor = getTransitLineColor(step)
-                    val routeNo = step.routeName ?: "버스"
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                if (step.startName.isNotBlank() && step.endName.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                    Text(
+                        text = "${step.startName} → ${step.endName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = OdysseyColors.TextSecondary,
+                        modifier = Modifier.padding(start = OdysseySizes.StepBadgeSize + OdysseySpacing.Sm)
+                    )
+                }
+            }
+
+            StepType.BUS, StepType.SUBWAY -> {
+                val isBus = step.type == StepType.BUS
+                val lineColor = getTransitLineColor(step)
+                val badgeLabel = step.routeName ?: if (isBus) "버스" else "지하철"
+                val boardLabel = if (isBus) "탑승 정류장" else "탑승역"
+                val alightLabel = if (isBus) "하차 정류장" else "하차역"
+                val countLabel = if (step.stationCount > 0) {
+                    if (isBus) "+${step.stationCount}개 정류장" else "+${step.stationCount}개 역"
+                } else {
+                    "이동"
+                }
+
+                // Header: [순번] [노선색 배지] 탑승 (앞 아이콘 없음)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StepNumberBadge(stepNumber = stepNumber)
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Xs))
+
+                    Surface(
+                        shape = RoundedCornerShape(OdysseyRadius.Sm),
+                        color = lineColor
                     ) {
                         Text(
-                            text = circleNum,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OdysseyColors.TextOnDark,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            maxLines = 1,
+                            softWrap = false
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Xs))
+
+                    Text(
+                        text = "탑승",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = OdysseyColors.TextPrimary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(OdysseySpacing.Md))
+
+                // Timeline Body: 좌측 노선색 레일 + 우측 탑승/실시간/하차 정보
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                ) {
+                    // Left timeline rail
+                    Column(
+                        modifier = Modifier
+                            .width(20.dp)
+                            .fillMaxHeight()
+                            .padding(top = 6.dp, bottom = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(11.dp)
+                                .background(color = lineColor, shape = CircleShape)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .weight(1f)
+                                .background(color = lineColor.copy(alpha = 0.45f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(11.dp)
+                                .background(color = OdysseyColors.Surface, shape = CircleShape)
+                                .border(width = 2.5.dp, color = lineColor, shape = CircleShape)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Sm))
+
+                    // Right details column
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = boardLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OdysseyColors.TextTertiary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = step.startName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OdysseyColors.TextPrimary
+                        )
+
+                        if (realtimeStatus != null && realtimeStatus !is RealtimeStatus.NotRequested) {
+                            Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                            RealtimeArrivalCard(status = realtimeStatus)
+                        }
+
+                        Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
 
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = lineColor,
-                            modifier = Modifier.padding(end = 6.dp)
+                            shape = RoundedCornerShape(OdysseyRadius.Pill),
+                            color = lineColor.copy(alpha = 0.1f)
                         ) {
                             Text(
-                                text = " $routeNo ",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                text = "↓ $countLabel",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = lineColor,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+
                         Text(
-                            text = "탑승",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                            fontWeight = FontWeight.Bold
+                            text = alightLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OdysseyColors.TextTertiary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = step.endName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OdysseyColors.BrandPrimary
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "탑승 정류장",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
-                    Text(
-                        text = "- ${step.startName}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                    )
-
-                    // 실시간 도착 정보 카드 배지
-                    if (realtimeStatus != null && realtimeStatus !is RealtimeStatus.NotRequested) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        RealtimeArrivalCard(status = realtimeStatus)
-                    }
-
-                    // 중간 화살표 및 이동 정류장 수
-                    val stopCountText = if (step.stationCount > 0) "+${step.stationCount}개 정류장" else "이동"
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "↓ ($stopCountText)",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = lineColor
-                        )
-                    }
-
-                    Text(
-                        text = "하차 정류장",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
-                    Text(
-                        text = "- ${step.endName}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                    )
                 }
-                StepType.SUBWAY -> {
-                    val lineColor = getTransitLineColor(step)
-                    val routeName = step.routeName ?: "지하철"
+            }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = circleNum,
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = lineColor,
-                            modifier = Modifier.padding(end = 6.dp)
-                        ) {
-                            Text(
-                                text = " $routeName ",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-
-                        Text(
-                            text = "탑승",
-                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
+            StepType.UNKNOWN -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StepNumberBadge(stepNumber = stepNumber)
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Sm))
                     Text(
-                        text = "탑승역",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
-                    Text(
-                        text = "- ${step.startName}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                    )
-
-                    // 실시간 도착 정보 카드 배지
-                    if (realtimeStatus != null && realtimeStatus !is RealtimeStatus.NotRequested) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        RealtimeArrivalCard(status = realtimeStatus)
-                    }
-
-                    // 중간 화살표 및 이동 역 수
-                    val stationCountText = if (step.stationCount > 0) "+${step.stationCount}개 역" else "이동"
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "↓ ($stationCountText)",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = lineColor
-                        )
-                    }
-
-                    Text(
-                        text = "하차역",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
-                    Text(
-                        text = "- ${step.endName}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-                    )
-                }
-                StepType.UNKNOWN -> {
-                    Text(
-                        text = "$circleNum 이동 정보 확인 필요",
+                        text = "이동 정보 확인 필요",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        color = OdysseyColors.TextPrimary
                     )
                 }
             }
@@ -660,82 +675,91 @@ fun StepCard(
 @Composable
 fun RealtimeArrivalCard(status: RealtimeStatus) {
     when (status) {
+        is RealtimeStatus.NotRequested -> Unit
+
         is RealtimeStatus.Loading -> {
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF1F5F9),
+                shape = RoundedCornerShape(OdysseyRadius.Sm),
+                color = OdysseyColors.SurfaceSubtle,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = OdysseySpacing.Sm, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CircularProgressIndicator(
-                        modifier = Modifier.height(14.dp).width(14.dp),
+                        modifier = Modifier.size(14.dp),
                         strokeWidth = 2.dp,
-                        color = Color.Gray
+                        color = OdysseyColors.TextSecondary
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(OdysseySpacing.Xs))
                     Text(
                         text = "실시간 도착 정보 확인 중...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.DarkGray
+                        color = OdysseyColors.TextSecondary
                     )
                 }
             }
         }
+
         is RealtimeStatus.Available -> {
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF0FDF4),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF86EFAC)),
+                shape = RoundedCornerShape(OdysseyRadius.Sm),
+                color = OdysseyColors.HomeGreenContainer,
+                border = BorderStroke(1.dp, OdysseyColors.HomeGreenBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(
+                    modifier = Modifier.padding(horizontal = OdysseySpacing.Sm, vertical = 10.dp)
+                ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .background(color = OdysseyColors.HomeGreen, shape = CircleShape)
+                        )
                         Text(
-                            text = "🟢 실시간 도착 정보",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF15803D)
+                            text = "실시간 도착",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = OdysseyColors.HomeGreen
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(OdysseySpacing.Xxs))
 
                     when (val arr = status.arrival) {
                         is RealtimeArrival.Bus -> {
                             Text(
-                                text = "▶ ${arr.firstMessage}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF166534)
+                                text = arr.firstMessage,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OdysseyColors.HomeGreenText
                             )
                             if (!arr.secondMessage.isNullOrBlank()) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = arr.secondMessage,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                    color = Color(0xFF15803D)
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = OdysseyColors.HomeGreen
                                 )
                             }
                         }
                         is RealtimeArrival.Subway -> {
-                            val destPart = if (arr.destinationName.isNotBlank()) " (${arr.destinationName})" else ""
+                            val destPart = if (arr.destinationName.isNotBlank()) " · ${arr.destinationName}" else ""
                             Text(
-                                text = "▶ ${arr.arrivalMessage}$destPart",
-                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF166534)
+                                text = "${arr.arrivalMessage}$destPart",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = OdysseyColors.HomeGreenText
                             )
                             if (arr.currentPositionMsg.isNotBlank()) {
+                                val cleanPos = arr.currentPositionMsg.removeSuffix(" 위치").trim()
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "• 현재 위치: ${arr.currentPositionMsg}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                                    color = Color(0xFF15803D)
+                                    text = "현재 위치: $cleanPos",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = OdysseyColors.HomeGreen
                                 )
                             }
                         }
@@ -743,79 +767,83 @@ fun RealtimeArrivalCard(status: RealtimeStatus) {
                 }
             }
         }
+
         is RealtimeStatus.Stale -> {
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFFFFBEB),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFDE68A)),
+                shape = RoundedCornerShape(OdysseyRadius.Sm),
+                color = OdysseyColors.WarningAmberContainer,
+                border = BorderStroke(1.dp, OdysseyColors.WarningAmberBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Row(
+                    modifier = Modifier.padding(horizontal = OdysseySpacing.Sm, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+                ) {
+                    Icon(
+                        imageVector = OdysseyIcons.Warning,
+                        contentDescription = null,
+                        tint = OdysseyColors.WarningAmber,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Text(
-                        text = "⚠️ 정보가 오래되었어요. [새로고침]을 눌러주세요.",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFB45309)
+                        text = "정보가 오래되었어요. 실시간 갱신을 눌러주세요.",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = OdysseyColors.WarningAmber
                     )
                 }
             }
         }
+
         is RealtimeStatus.NoData -> {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "⚪ ${status.message}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            RealtimeFallbackBanner(message = sanitizeRealtimeMessage(status.message, "현재 도착 정보가 없어요."))
         }
+
         is RealtimeStatus.Unsupported -> {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "⚪ ${status.message}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            RealtimeFallbackBanner(message = sanitizeRealtimeMessage(status.message, "이 구간은 실시간 정보가 지원되지 않아요."))
         }
+
         is RealtimeStatus.AuthenticationRequired -> {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "⚪ ${status.message}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            RealtimeFallbackBanner(message = sanitizeRealtimeMessage(status.message, "실시간 도착 정보 API 키 설정이 필요해요."))
         }
+
         is RealtimeStatus.NetworkError -> {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFFF8FAFC),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "⚪ ${status.message}",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+            RealtimeFallbackBanner(message = sanitizeRealtimeMessage(status.message, "실시간 정보를 가져오지 못했어요."))
         }
-        is RealtimeStatus.NotRequested -> {}
     }
+}
+
+@Composable
+private fun RealtimeFallbackBanner(message: String) {
+    Surface(
+        shape = RoundedCornerShape(OdysseyRadius.Sm),
+        color = OdysseyColors.SurfaceSubtle,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = OdysseySpacing.Sm, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(OdysseySpacing.Xs)
+        ) {
+            Icon(
+                imageVector = OdysseyIcons.Info,
+                contentDescription = null,
+                tint = OdysseyColors.TextTertiary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = OdysseyColors.TextSecondary
+            )
+        }
+    }
+}
+
+/** Prevents raw technical error text (e.g., CLEARTEXT, hostnames, HTTP codes) from reaching senior UI. */
+private fun sanitizeRealtimeMessage(raw: String, fallback: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isBlank()) return fallback
+    val technicalKeywords = listOf("cleartext", "exception", "http", "socket", "timeout", "swopenapi", "apis.data", "ws.bus", "ssl", "json", "xml")
+    return if (technicalKeywords.any { trimmed.contains(it, ignoreCase = true) }) fallback else trimmed
 }

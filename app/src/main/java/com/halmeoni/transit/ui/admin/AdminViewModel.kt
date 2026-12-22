@@ -92,8 +92,8 @@ class AdminViewModel(
 
         _settings.value = AdminSettingsState(
             homeAddressInput = home?.address ?: "",
-            homeLatInput = home?.latitude?.toString() ?: "",
-            homeLngInput = home?.longitude?.toString() ?: "",
+            homeLatInput = home?.latitude?.let { formatCoordinate(it) } ?: "",
+            homeLngInput = home?.longitude?.let { formatCoordinate(it) } ?: "",
             isHomeConfigured = home != null,
             destinations = dests,
             apiKeyInput = apiKey,
@@ -506,5 +506,9 @@ class AdminViewModel(
             saveErrorMessage = null
         )
         return true
+    }
+
+    private fun formatCoordinate(value: Double): String {
+        return String.format(java.util.Locale.US, "%.6f", value).trimEnd('0').trimEnd('.')
     }
 }

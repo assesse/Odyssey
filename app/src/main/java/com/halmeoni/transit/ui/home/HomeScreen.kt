@@ -1,8 +1,10 @@
 package com.halmeoni.transit.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,11 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,15 +28,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.halmeoni.transit.domain.model.Destination
 import com.halmeoni.transit.ui.components.BigButton
-import com.halmeoni.transit.ui.theme.PrimaryBlue
-import com.halmeoni.transit.ui.theme.HomeButtonGreen
+import com.halmeoni.transit.ui.components.OdysseyCard
+import com.halmeoni.transit.ui.components.OdysseyIcons
+import com.halmeoni.transit.ui.theme.OdysseyColors
+import com.halmeoni.transit.ui.theme.OdysseySizes
+import com.halmeoni.transit.ui.theme.OdysseySpacing
 
 @Composable
 fun HomeScreen(
@@ -52,87 +54,149 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .background(OdysseyColors.Canvas)
     ) {
-        // 상단 앱 제목 영역 (세련된 제목 헤더 UI, 5회 연속 탭 시 관리자 설정 진입)
-        Card(
+        // Brand Header Bar (5회 연속 탭 시 보호자 설정 진입)
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) { viewModel.onLogoTapped(onNavigateToPin) },
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            shape = RoundedCornerShape(14.dp)
+            color = OdysseyColors.BrandPrimary,
+            shadowElevation = 2.dp
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp, horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                    .padding(horizontal = OdysseySpacing.Lg, vertical = OdysseySpacing.Md),
+                horizontalAlignment = Alignment.Start
             ) {
                 Text(
                     text = "Odyssey 길찾기",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = OdysseyColors.TextOnDark
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "쉽고 빠른 대중교통 안내",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OdysseyColors.TextOnDark.copy(alpha = 0.82f)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = OdysseySpacing.Md, vertical = OdysseySpacing.Lg)
+        ) {
+            // Primary Hero CTA: 집으로 가기
+            BigButton(
+                text = "집으로 가기",
+                subtitle = "현재 위치에서 우리 집으로",
+                leadingIcon = OdysseyIcons.Home,
+                trailingIcon = OdysseyIcons.ChevronRight,
+                onClick = onGoHomeSelected,
+                backgroundColor = OdysseyColors.HomeGreen,
+                minHeight = OdysseySizes.SeniorHeroButtonMinHeight
+            )
 
-        // 집으로 가기 버튼 (가장 크고 눈에 띄게)
-        BigButton(
-            text = "🏠 집으로 가기",
-            onClick = onGoHomeSelected,
-            backgroundColor = HomeButtonGreen,
-            minHeight = 92.dp
-        )
+            Spacer(modifier = Modifier.height(OdysseySpacing.Lg))
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 고정 목적지 버튼 목록
-        if (uiState.destinations.isEmpty()) {
-            Surface(
+            // Section Header
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                color = Color(0xFFF5F7FA),
-                shape = RoundedCornerShape(12.dp)
+                    .padding(horizontal = OdysseySpacing.Xxs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
+                Text(
+                    text = "자주 가는 곳",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = OdysseyColors.TextSecondary
+                )
+                if (uiState.destinations.isNotEmpty()) {
                     Text(
-                        text = "등록된 목적지가 없어요.\n상단 제목을 5번 눌러\n목적지를 등록해 주세요.",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
-                        textAlign = TextAlign.Center,
-                        color = Color.Gray,
-                        lineHeight = 30.sp
+                        text = "${uiState.destinations.size}곳",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OdysseyColors.TextTertiary
                     )
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(bottom = 12.dp)
-            ) {
-                items(uiState.destinations) { destination ->
-                    BigButton(
-                        text = destination.displayName,
-                        onClick = { onSelectDestination(destination) },
-                        backgroundColor = PrimaryBlue,
-                        minHeight = 84.dp
+
+            Spacer(modifier = Modifier.height(OdysseySpacing.Sm))
+
+            // Fixed Destinations List or Empty State
+            if (uiState.destinations.isEmpty()) {
+                OdysseyCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(
+                        horizontal = OdysseySpacing.Lg,
+                        vertical = OdysseySpacing.Xxl
                     )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .background(
+                                    color = OdysseyColors.BrandPrimaryContainer,
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = OdysseyIcons.Place,
+                                contentDescription = null,
+                                tint = OdysseyColors.BrandPrimary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(OdysseySpacing.Md))
+                        Text(
+                            text = "등록된 목적지가 없어요",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = OdysseyColors.TextPrimary,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(OdysseySpacing.Xs))
+                        Text(
+                            text = "상단 제목을 5번 연속 눌러\n보호자 설정에서 목적지를 등록해 주세요.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OdysseyColors.TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(OdysseySpacing.Sm),
+                    contentPadding = PaddingValues(bottom = OdysseySpacing.Md)
+                ) {
+                    items(uiState.destinations) { destination ->
+                        val subtitle = if (destination.name.isNotBlank() && destination.name != destination.displayName) {
+                            destination.name
+                        } else {
+                            null
+                        }
+                        BigButton(
+                            text = destination.displayName,
+                            subtitle = subtitle,
+                            leadingIcon = OdysseyIcons.Place,
+                            trailingIcon = OdysseyIcons.ChevronRight,
+                            onClick = { onSelectDestination(destination) },
+                            backgroundColor = OdysseyColors.BrandPrimary,
+                            minHeight = OdysseySizes.SeniorButtonMinHeight
+                        )
+                    }
                 }
             }
         }

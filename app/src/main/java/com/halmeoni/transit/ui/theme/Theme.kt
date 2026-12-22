@@ -5,14 +5,24 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val SeniorColorScheme = lightColorScheme(
-    primary = PrimaryBlue,
-    onPrimary = OnPrimaryWhite,
-    secondary = SecondaryDarkBlue,
-    background = BackgroundWhite,
-    surface = SurfaceLight,
-    onBackground = TextBlack,
-    onSurface = TextBlack,
-    error = ActionRed
+    primary = OdysseyColors.BrandPrimary,
+    onPrimary = OdysseyColors.TextOnDark,
+    primaryContainer = OdysseyColors.BrandPrimaryContainer,
+    onPrimaryContainer = OdysseyColors.BrandPrimaryDark,
+    secondary = OdysseyColors.BrandPrimaryDark,
+    onSecondary = OdysseyColors.TextOnDark,
+    background = OdysseyColors.Canvas,
+    onBackground = OdysseyColors.TextPrimary,
+    surface = OdysseyColors.Surface,
+    onSurface = OdysseyColors.TextPrimary,
+    surfaceVariant = OdysseyColors.SurfaceSubtle,
+    onSurfaceVariant = OdysseyColors.TextSecondary,
+    outline = OdysseyColors.BorderStrong,
+    outlineVariant = OdysseyColors.BorderSubtle,
+    error = OdysseyColors.DangerRed,
+    onError = OdysseyColors.TextOnDark,
+    errorContainer = OdysseyColors.DangerRedContainer,
+    onErrorContainer = OdysseyColors.DangerRed
 )
 
 @Composable
